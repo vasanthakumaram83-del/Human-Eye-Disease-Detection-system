@@ -36,7 +36,7 @@ __pycache__/
 # =========================
 # STREAMLIT / CACHE
 # =========================
-.streamlit/
+.streamlit/secrets.toml
 .cache/
 
 # =========================
@@ -58,3 +58,7 @@ Thumbs.db
 .venv/
 *.bak
 *_16class_backup.*
+
+# Local user accounts (login system)
+users.db
+*_backup.*

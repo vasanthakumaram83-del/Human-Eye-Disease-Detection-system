@@ -264,7 +264,203 @@ acute_retinal_necrosis = """**For Acute Retinal Necrosis (ARN)**:
       - Close follow-up; the other eye should also be monitored.
 """
 
+
+# ---------------------------------------------------------------------------
+# External eye (anterior segment / eyelid) conditions
+# ---------------------------------------------------------------------------
+blepharitis = """**For Blepharitis**:
+- **Recommendation**:
+    - **Lid Hygiene**: Warm compresses for 5-10 minutes twice daily, then gentle lid-margin cleaning with diluted baby shampoo or lid wipes.
+    - **Avoid**: Eye make-up and contact lenses during flare-ups; do not rub the eyes.
+    - **Treatment Options**:
+      - Lubricating eye drops for associated dry eye.
+      - Antibiotic ointment or oral antibiotics if prescribed by an eye doctor for persistent cases.
+      - Treat associated conditions such as dandruff, rosacea or Demodex mites.
+    - **Next Steps**:
+      - Blepharitis is usually chronic; continue lid hygiene daily. See an ophthalmologist if vision changes or pain develops.
+"""
+
+cataract = """**For Cataract**:
+- **Recommendation**:
+    - **Eye Examination**: Full slit-lamp examination and vision assessment by an ophthalmologist.
+    - **Early Stage**: Updated glasses, brighter reading light and anti-glare sunglasses can help.
+    - **Treatment Options**:
+      - **Cataract surgery** (phacoemulsification with intraocular lens implant) when vision affects daily activities. It is safe and very effective.
+    - **Risk Reduction**: Control diabetes, stop smoking, and wear UV-protective sunglasses.
+    - **Next Steps**:
+      - Plan surgery with your eye doctor; regular follow-up until then.
+"""
+
+ectropion = """**For Ectropion** (outward-turned eyelid):
+- **Recommendation**:
+    - **Eye Protection**: Frequent lubricating eye drops by day and ointment at night to prevent dryness and exposure.
+    - **Avoid**: Wiping the eye downward, which can worsen the lid sag.
+    - **Treatment Options**:
+      - Eyelid surgery (oculoplastic lid-tightening procedure) is the definitive treatment.
+      - Temporary taping of the lid may be advised before surgery.
+    - **Next Steps**:
+      - See an oculoplastic / eye surgeon; seek urgent care if the eye becomes painful, very red or vision drops.
+"""
+
+pterygium = """**For Pterygium**:
+- **Recommendation**:
+    - **UV Protection**: Wear wrap-around sunglasses and a hat outdoors; avoid dust and wind exposure.
+    - **Symptom Relief**: Lubricating eye drops; short courses of anti-inflammatory drops if prescribed.
+    - **Treatment Options**:
+      - Surgical excision with conjunctival autograft if it grows toward the pupil, affects vision or causes astigmatism.
+    - **Next Steps**:
+      - Regular check-ups to monitor growth over the cornea.
+"""
+
+ptosis = """**For Ptosis** (drooping upper eyelid):
+- **Recommendation**:
+    - **Medical Evaluation**: An ophthalmologist should find the cause (age-related, congenital, nerve or muscle problem).
+    - **⚠️ Urgent**: Sudden ptosis with double vision, headache, a large pupil or weakness needs emergency care (possible nerve palsy or stroke).
+    - **Treatment Options**:
+      - Ptosis surgery (levator muscle repair or frontalis sling) when it blocks vision.
+      - Treatment of any underlying condition (e.g., myasthenia gravis).
+    - **Next Steps**:
+      - Children with ptosis must be checked early to prevent lazy eye (amblyopia).
+"""
+
+stye = """**For Stye (Hordeolum)**:
+- **Recommendation**:
+    - **Warm Compresses**: Clean warm compress for 10-15 minutes, 3-4 times a day, to help it drain naturally.
+    - **Hygiene**: Do not squeeze or pop the stye; avoid eye make-up and contact lenses until healed.
+    - **Treatment Options**:
+      - Antibiotic ointment if prescribed; oral antibiotics if the infection spreads to the eyelid.
+      - Incision and drainage by a doctor if it does not settle in 1-2 weeks.
+    - **Next Steps**:
+      - See a doctor if swelling spreads, vision is affected or fever develops.
+"""
+
+heterochromia = """**For Heterochromia** (different iris colours):
+- **Recommendation**:
+    - **Usually Harmless**: Heterochromia present from birth and stable over time is usually a benign genetic trait.
+    - **Medical Check**: New or changing heterochromia needs an eye examination to rule out inflammation (uveitis), glaucoma, injury, iris tumour or certain medications.
+    - **Treatment Options**:
+      - No treatment needed for benign heterochromia; coloured contact lenses are optional for cosmetic reasons.
+      - Treat the underlying cause if one is found.
+    - **Next Steps**:
+      - Routine eye check-ups; report any change in eye colour or vision.
+"""
+
+iris_coloboma = """**For Iris Coloboma**:
+- **Recommendation**:
+    - **Full Eye Examination**: Dilated examination to check whether the coloboma also involves the retina, choroid or optic nerve.
+    - **Light Sensitivity**: Sunglasses, tinted glasses or special cosmetic/pinhole contact lenses can reduce glare.
+    - **Treatment Options**:
+      - Glasses for any refractive error; patching if amblyopia (lazy eye) is present in children.
+      - Surgical iris repair in selected cases.
+    - **Next Steps**:
+      - Regular follow-up; children may need genetic / paediatric evaluation for associated conditions.
+"""
+
+chalazion = """**For Chalazion**:
+- **Recommendation**:
+    - **Warm Compresses**: 10-15 minutes, 3-4 times daily, followed by gentle lid massage.
+    - **Hygiene**: Keep eyelids clean; do not squeeze the lump.
+    - **Treatment Options**:
+      - Steroid injection or minor surgical incision and curettage if it persists beyond 4-6 weeks.
+      - Treat underlying blepharitis to prevent recurrence.
+    - **Next Steps**:
+      - See an eye doctor if it recurs in the same place (a biopsy may be needed) or affects vision.
+"""
+
+arcus_senilis = """**For Arcus Senilis** (grey-white ring around the cornea):
+- **Recommendation**:
+    - **Usually Harmless**: Common and age-related in people over 50; it does not affect vision.
+    - **Check Cholesterol**: If seen before age 50 (arcus juvenilis), get a blood lipid test, as it can indicate high cholesterol.
+    - **Treatment Options**:
+      - No eye treatment is needed.
+      - Manage cholesterol, diet and heart health as advised by a physician.
+    - **Next Steps**:
+      - Routine eye and general health check-ups.
+"""
+
+leukocoria = """**For Leukocoria** (white pupil reflex):
+- **⚠️ URGENT**: A white pupil needs prompt examination by an ophthalmologist.
+- **Recommendation**:
+    - **In Children**: Leukocoria can be a sign of retinoblastoma (eye cancer), congenital cataract or retinal disease. **Same-week paediatric ophthalmology referral is essential.**
+    - **In Adults**: Usually due to a mature cataract, but retinal detachment or other causes must be ruled out.
+    - **Treatment Options**:
+      - Depends on the cause (cataract surgery, cancer treatment, retinal surgery).
+    - **Next Steps**:
+      - Dilated eye examination and imaging (ultrasound / OCT) as advised by the specialist.
+"""
+
+pinguecula = """**For Pinguecula**:
+- **Recommendation**:
+    - **UV and Dust Protection**: Wear sunglasses outdoors; avoid wind and dust exposure.
+    - **Symptom Relief**: Lubricating eye drops for irritation or dryness.
+    - **Treatment Options**:
+      - Short course of anti-inflammatory drops if it becomes inflamed (pingueculitis).
+      - Surgical removal is rarely needed (only if very irritating or cosmetically bothersome).
+    - **Next Steps**:
+      - Monitor for growth onto the cornea (which would make it a pterygium).
+"""
+
+subconjunctival_hemorrhage = """**For Subconjunctival Hemorrhage** (bleeding on the white of the eye):
+- **Recommendation**:
+    - **Usually Harmless**: It looks alarming but normally clears by itself in 1-3 weeks without affecting vision.
+    - **Avoid**: Rubbing the eye; artificial tears can soothe mild irritation.
+    - **Medical Check Needed If**:
+      - It follows an eye injury, there is pain or reduced vision, or it keeps recurring.
+      - You have high blood pressure or take blood thinners (check BP and clotting tests).
+    - **Next Steps**:
+      - See an eye doctor if it does not fade within 2-3 weeks.
+"""
+
+corneal_ulcer = """**For Corneal Ulcer**:
+- **⚠️ URGENT**: A corneal ulcer is a sight-threatening emergency. See an ophthalmologist the same day.
+- **Recommendation**:
+    - **Stop**: Remove contact lenses immediately and do not wear them until cleared by the doctor.
+    - **Investigations**: Corneal scraping for culture to identify bacteria, fungus or virus.
+    - **Treatment Options**:
+      - Intensive antibiotic, antifungal or antiviral eye drops as prescribed (often hourly at first).
+      - Do NOT use steroid drops unless prescribed by the eye specialist.
+    - **Next Steps**:
+      - Daily follow-up until healing starts; scarring may later need corneal transplant in severe cases.
+"""
+
+entropion = """**For Entropion** (inward-turned eyelid):
+- **Recommendation**:
+    - **Protect the Cornea**: Lubricating drops and ointment; the eyelashes rubbing the eye can scratch the cornea.
+    - **Temporary Relief**: Taping the lower lid outward or a bandage contact lens as advised by the doctor.
+    - **Treatment Options**:
+      - Eyelid surgery (oculoplastic correction) is the definitive treatment.
+    - **Next Steps**:
+      - Seek urgent care for eye pain, increasing redness or reduced vision (possible corneal ulcer).
+"""
+
+normal_eye = """**For a Normal (Healthy) Eye**:
+- **Result**: No visible external eye disease was detected in this photo.
+- **Recommendation**:
+    - **Routine Check-ups**: A comprehensive eye examination every 1-2 years (yearly if diabetic or over 40).
+    - **Eye Care Habits**: Follow the 20-20-20 rule for screens, wear UV-protective sunglasses outdoors, and keep hands clean before touching the eyes.
+    - **Healthy Lifestyle**: Eat leafy greens and fish (omega-3), stay hydrated, sleep well, and do not smoke.
+    - **Note**: A normal outside appearance does not rule out internal eye diseases such as glaucoma or retinal problems.
+    - **Next Steps**:
+      - See an eye doctor if you notice blurred vision, pain, redness, flashes or floaters.
+"""
+
 RECOMMENDATIONS = {
+    'NORMAL_EYE': normal_eye,
+    'BLEPHARITIS': blepharitis,
+    'CATARACT': cataract,
+    'ECTROPION': ectropion,
+    'PTERYGIUM': pterygium,
+    'PTOSIS': ptosis,
+    'STYE': stye,
+    'HETEROCHROMIA': heterochromia,
+    'IRIS_COLOBOMA': iris_coloboma,
+    'CHALAZION': chalazion,
+    'ARCUS_SENILIS': arcus_senilis,
+    'LEUKOCORIA': leukocoria,
+    'PINGUECULA': pinguecula,
+    'SUBCONJUNCTIVAL_HEMORRHAGE': subconjunctival_hemorrhage,
+    'CORNEAL_ULCER': corneal_ulcer,
+    'ENTROPION': entropion,
     'OPTIC_NEURITIS': optic_neuritis,
     'PAPILLEDEMA': papilledema,
     'HYPERTENSIVE_RETINOPATHY': hypertensive_retinopathy,

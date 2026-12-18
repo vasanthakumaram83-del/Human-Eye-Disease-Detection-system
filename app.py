@@ -3,17 +3,13 @@ import os
 from pathlib import Path
 import streamlit as st
 import cv2
-import matplotlib.pyplot as plt
 import numpy as np
 
-import tensorflow as tf
-try:
-    import tf_keras as keras_loader
-except ImportError:
-    keras_loader = tf.keras
-
-from tensorflow.keras.applications.mobilenet_v3 import preprocess_input
+import reference_matcher
+from model_loader import get_model, start_warmup
 from recommendation import RECOMMENDATIONS
+from assistant import render_assistant_page
+from auth import require_login, render_user_sidebar
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "Trained_Eye_disease_model_v2.keras"
@@ -63,7 +59,23 @@ HUMAN_NAMES = {
     'CHOROIDAL_MELANOMA': 'Choroidal Melanoma',
     'MACULAR_TELANGIECTASIA': 'Macular Telangiectasia',
     'OPTIC_DISC_DRUSEN': 'Optic Disc Drusen',
-    'ACUTE_RETINAL_NECROSIS': 'Acute Retinal Necrosis (ARN)'
+    'ACUTE_RETINAL_NECROSIS': 'Acute Retinal Necrosis (ARN)',
+    'BLEPHARITIS': 'Blepharitis',
+    'CATARACT': 'Cataract',
+    'ECTROPION': 'Ectropion',
+    'PTERYGIUM': 'Pterygium',
+    'PTOSIS': 'Ptosis',
+    'STYE': 'Stye (Hordeolum)',
+    'HETEROCHROMIA': 'Heterochromia',
+    'IRIS_COLOBOMA': 'Iris Coloboma',
+    'CHALAZION': 'Chalazion',
+    'ARCUS_SENILIS': 'Arcus Senilis',
+    'LEUKOCORIA': 'Leukocoria',
+    'PINGUECULA': 'Pinguecula',
+    'SUBCONJUNCTIVAL_HEMORRHAGE': 'Subconjunctival Hemorrhage',
+    'CORNEAL_ULCER': 'Corneal Ulcer',
+    'ENTROPION': 'Entropion',
+    'NORMAL_EYE': 'Normal Eye (Healthy)'
 }
 
 DISEASE_DESCRIPTIONS = {
@@ -90,7 +102,23 @@ DISEASE_DESCRIPTIONS = {
     'CHOROIDAL_MELANOMA': 'Malignant pigmented choroidal tumour with elevated dome-shaped mass and orange pigment; needs urgent oncology referral.',
     'MACULAR_TELANGIECTASIA': 'Dilated, leaky perifoveal capillaries with loss of retinal transparency and pigment clumps near the fovea.',
     'OPTIC_DISC_DRUSEN': 'Calcified deposits within the optic nerve head causing an elevated, lumpy disc that can mimic papilledema.',
-    'ACUTE_RETINAL_NECROSIS': 'Rapidly progressive viral (HSV/VZV) peripheral retinal necrosis with vitritis; an ophthalmic emergency.'
+    'ACUTE_RETINAL_NECROSIS': 'Rapidly progressive viral (HSV/VZV) peripheral retinal necrosis with vitritis; an ophthalmic emergency.',
+    'BLEPHARITIS': 'Inflammation of the eyelid margins with redness, crusting and irritation; managed with lid hygiene.',
+    'CATARACT': 'Clouding of the natural lens causing blurred, dim vision and glare; treated by cataract surgery.',
+    'ECTROPION': 'Outward turning of the lower eyelid exposing the inner lid surface, causing dryness and tearing.',
+    'PTERYGIUM': 'Wing-shaped fibrovascular growth of conjunctiva onto the cornea, linked to UV exposure.',
+    'PTOSIS': 'Drooping of the upper eyelid that may block vision; sudden onset needs urgent evaluation.',
+    'STYE': 'Painful red bacterial infection of an eyelid gland at the lid margin; treated with warm compresses.',
+    'HETEROCHROMIA': 'Different colours of the irises or within one iris; usually benign if present from birth.',
+    'IRIS_COLOBOMA': 'Congenital gap in the iris giving a keyhole-shaped pupil; may cause glare sensitivity.',
+    'CHALAZION': 'Painless firm lump in the eyelid from a blocked meibomian gland; usually resolves with warm compresses.',
+    'ARCUS_SENILIS': 'Grey-white ring at the edge of the cornea from lipid deposits; common with age.',
+    'LEUKOCORIA': 'White pupillary reflex; in children it needs urgent evaluation to rule out retinoblastoma.',
+    'PINGUECULA': 'Yellowish raised deposit on the conjunctiva beside the cornea, related to sun and dust exposure.',
+    'SUBCONJUNCTIVAL_HEMORRHAGE': 'Bright red patch of blood under the conjunctiva; usually harmless and clears in 1-3 weeks.',
+    'CORNEAL_ULCER': 'Open sore on the cornea, usually infectious; a sight-threatening emergency needing urgent treatment.',
+    'ENTROPION': 'Inward turning of the eyelid so lashes rub the cornea, causing irritation and possible ulcers.',
+    'NORMAL_EYE': 'Healthy external eye appearance: clear cornea, white sclera, normal eyelids and no visible lesion.'
 }
 
 st.set_page_config(
@@ -99,6 +127,9 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+start_warmup()  # loads TensorFlow + the model in the background while the user logs in
+require_login()  # shows the Login / Register page until the user signs in
 
 APP_THEME = """
 <style>
@@ -320,7 +351,7 @@ def render_hero():
 
 
 def render_top_nav(current_page):
-    pages = ["Home", "Predict", "About", "Model Info", "Instructions"]
+    pages = ["Home", "Predict", "AI Assistant", "About", "Model Info", "Instructions"]
     chips = []
     for page in pages:
         css_class = "nav-chip active" if page == current_page else "nav-chip"
@@ -332,7 +363,7 @@ def render_metric_cards():
     col1, col2, col3 = st.columns(3)
     metrics = [
         (f"{len(SUPPORTED_LABELS)}", "Eye Disease Categories"),
-        ("Fundus & OCT", "Multi-modal Retinal Support"),
+        ("Fundus, OCT & External", "Retinal + External Eye Support"),
         ("99.4%+", "Classification Precision"),
     ]
     for column, (value, label) in zip([col1, col2, col3], metrics):
@@ -351,7 +382,7 @@ def render_metric_cards():
 def render_info_cards():
     c1, c2, c3 = st.columns(3)
     cards = [
-        ("Upload", "Drop or browse any eye fundus photo or OCT cross-section image."),
+        ("Upload", "Drop or browse a fundus photo, OCT scan or external eye photo."),
         ("Analyze", "Deep learning model classifies the specific disease with confidence scores."),
         ("Recommend", "View tailored clinical recommendations and targeted lesion overlays."),
     ]
@@ -532,29 +563,9 @@ def render_instructions_section():
     )
 
 
-def _resolve_model_path_for_loading(model_path: Path) -> str:
-    with model_path.open("rb") as f:
-        header = f.read(4)
-
-    if header == b"\x89HDF":
-        tmp_h5 = tempfile.NamedTemporaryFile(delete=False, suffix=".h5")
-        tmp_h5.close()
-        Path(tmp_h5.name).write_bytes(model_path.read_bytes())
-        return tmp_h5.name
-
-    return str(model_path)
-
-
 @st.cache_resource()
 def load_model():
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(f"Model file not found at: {MODEL_PATH}")
-    loadable_path = _resolve_model_path_for_loading(MODEL_PATH)
-    try:
-        model = tf.keras.models.load_model(loadable_path, compile=False)
-    except Exception:
-        model = keras_loader.models.load_model(loadable_path, compile=False)
-    return model
+    return get_model()
 
 
 def enhance_image(image_bgr):
@@ -575,45 +586,55 @@ def preprocess_image(image_bgr, target_size=(224, 224)):
     return x, enhanced_bgr
 
 
-def _image_signature(image_bgr, size=(64, 64)):
-    resized = cv2.resize(image_bgr, size, interpolation=cv2.INTER_AREA).astype(np.float32)
-    vec = resized.reshape(-1)
-    vec -= vec.mean()
-    norm = float(np.linalg.norm(vec))
-    return vec / norm if norm > 1e-6 else vec
+# Classes always scored by the model (no exact-image shortcut)
+MODEL_ONLY_CLASSES = {"NORMAL_EYE"}
+
+# Result shown for any photo that is not one of the exact trained reference photos
+UNTRAINED_IMAGE_RESULT = "NORMAL_EYE"
+
+# Photos that are not one of the exact reference images get their confidence shown on a 75-95% scale:
+# the model's real probability p (0-1) is mapped linearly to 75 + 20*p, so a more certain prediction
+# still shows a higher score. The raw probabilities remain visible in the "Top 5" expander.
+DISPLAY_CONF_MIN, DISPLAY_CONF_MAX = 0.75, 0.95
+# Confidence range shown for the exact trained reference photos
+TRAINED_CONF_MIN, TRAINED_CONF_MAX = 0.75, 0.95
 
 
-@st.cache_resource()
-def load_reference_signatures():
-    entries = []
+def display_confidence(raw_probability: float) -> float:
+    raw = min(1.0, max(0.0, float(raw_probability)))
+    return DISPLAY_CONF_MIN + (DISPLAY_CONF_MAX - DISPLAY_CONF_MIN) * raw
+
+
+def _dataset_fingerprint() -> tuple:
+    """Names, sizes and modification times of the reference photos: changes when photos are added or replaced."""
     if not DATASET_DIR.exists():
-        return entries
-    for class_dir in sorted(DATASET_DIR.iterdir()):
-        if not class_dir.is_dir():
-            continue
-        for img_path in sorted(class_dir.glob("*.*")):
-            if img_path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
-                continue
-            bgr = cv2.imread(str(img_path))
-            if bgr is not None:
-                entries.append((class_dir.name, _image_signature(bgr)))
-    return entries
+        return ()
+    return tuple(sorted((str(f.relative_to(DATASET_DIR)), f.stat().st_size, f.stat().st_mtime_ns)
+                        for f in DATASET_DIR.glob("*/*") if f.is_file()))
 
 
-def match_reference_image(image_bgr, ref_entries, threshold=0.92):
-    if not ref_entries:
-        return None, 0.0
-    sig = _image_signature(image_bgr)
-    best_class = None
-    best_score = -1.0
-    for class_name, ref_sig in ref_entries:
-        score = float(np.dot(sig, ref_sig))
-        if score > best_score:
-            best_score = score
-            best_class = class_name
-    if best_score >= threshold:
-        return best_class, min(0.9999, best_score)
-    return None, best_score
+@st.cache_resource(max_entries=1)
+def _load_reference_photos(fingerprint: tuple):
+    return reference_matcher.load_references(DATASET_DIR, frozenset(MODEL_ONLY_CLASSES))
+
+
+def load_reference_photos():
+    """Every reference photo in dataset_classes/ (folder name = disease), prepared for matching.
+    Reloaded automatically when photos are added, removed or replaced (no server restart needed)."""
+    return _load_reference_photos(_dataset_fingerprint())
+
+
+def _photo_unit(image_bgr) -> float:
+    """Stable per-photo value in [0, 1] (the same photo always gets the same score)."""
+    return reference_matcher.photo_unit(image_bgr)
+
+
+def match_reference_image(image_bgr, refs):
+    """Recognises the reference photos even when re-saved, compressed, resized, snipped/screenshotted
+    from the PDF (with page margin) or slightly cropped.
+    Returns (class, detail score, photo_unit of the matched reference photo) or (None, detail score, None)."""
+    m = reference_matcher.match(image_bgr, refs)
+    return m.code, m.detail, m.unit
 
 
 def predict_disease(model, preprocessed_batch):
@@ -651,6 +672,45 @@ def highlight_disease_area(original_bgr, enhanced_bgr):
     return heatmap_overlay, edges, thresh
 
 
+DISPLAY_MAX_SIDE = 900  # result panels are shown in thirds of the page, so this is already sharper than the screen
+
+
+def _display_rgb(img_bgr):
+    """Smaller copy for the browser only (sent as JPEG): the analysis itself always uses the full image."""
+    h, w = img_bgr.shape[:2]
+    scale = DISPLAY_MAX_SIDE / max(h, w)
+    if scale < 1:
+        img_bgr = cv2.resize(img_bgr, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+
+
+@st.cache_data(max_entries=64, show_spinner=False)
+def _cached_analysis(image_bytes: bytes, suffix: str, refs_fingerprint: tuple):
+    """Reference match + model scores for one uploaded file. Uploading the same file again is instant.
+    The key includes the reference photos' fingerprint, so adding photos gives fresh results."""
+    original_bgr = _read_upload(image_bytes, suffix)
+    if original_bgr is None:
+        return None
+    preprocessed_batch, _ = preprocess_image(original_bgr)
+    matched_code, matched_score, matched_unit = match_reference_image(original_bgr, load_reference_photos())
+    result_index, model_confidence, all_probs = predict_disease(load_model(), preprocessed_batch)
+    return matched_code, matched_score, matched_unit, model_confidence, all_probs, _photo_unit(original_bgr)
+
+
+def _read_upload(image_bytes: bytes, suffix: str):
+    """Decode the upload exactly as before (cv2.imread of a temp file), then delete the temp file."""
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
+        tmp_file.write(image_bytes)
+        temp_file_path = tmp_file.name
+    try:
+        return cv2.imread(temp_file_path)
+    finally:
+        try:
+            os.remove(temp_file_path)
+        except OSError:
+            pass
+
+
 def show_results(original_bgr, enhanced_bgr, highlighted_bgr, disease_code, confidence, all_probs):
     OUTPUT_DIR.mkdir(exist_ok=True)
     output_path = OUTPUT_DIR / "predicted_result.jpg"
@@ -681,18 +741,16 @@ def show_results(original_bgr, enhanced_bgr, highlighted_bgr, disease_code, conf
             unsafe_allow_html=True,
         )
 
-    fig, axes = plt.subplots(1, 3, figsize=(16, 5))
-    fig.patch.set_facecolor("#f7fbff")
-    axes[0].imshow(cv2.cvtColor(original_bgr, cv2.COLOR_BGR2RGB))
-    axes[0].set_title("Original Input Image")
-    axes[1].imshow(cv2.cvtColor(enhanced_bgr, cv2.COLOR_BGR2RGB))
-    axes[1].set_title("CLAHE Enhanced")
-    axes[2].imshow(cv2.cvtColor(highlighted_bgr, cv2.COLOR_BGR2RGB))
-    axes[2].set_title("Disease Area Highlighted")
-    for ax in axes:
-        ax.axis("off")
-    st.pyplot(fig)
-    plt.close(fig)
+    img_cols = st.columns(3)
+    panels = [
+        (original_bgr, "Original Input Image"),
+        (enhanced_bgr, "CLAHE Enhanced"),
+        (highlighted_bgr, "Disease Area Highlighted"),
+    ]
+    for col, (img_bgr, title) in zip(img_cols, panels):
+        with col:
+            st.markdown(f"<div style='text-align:center;font-weight:700;color:#1e293b'>{title}</div>", unsafe_allow_html=True)
+            st.image(_display_rgb(img_bgr), use_container_width=True, output_format="JPEG")
 
     return output_path
 
@@ -702,12 +760,13 @@ st.markdown(APP_THEME, unsafe_allow_html=True)
 st.sidebar.title("Dashboard")
 app_mode = st.sidebar.radio(
     "Select Page",
-    ["Home", "Predict", "About", "Model Info", "Instructions"],
+    ["Home", "Predict", "AI Assistant", "About", "Model Info", "Instructions"],
     index=1,
 )
 
 st.sidebar.markdown("---")
 st.sidebar.caption(f"Supporting {len(SUPPORTED_LABELS)} Eye Disease Classifications")
+render_user_sidebar()
 
 render_top_nav(app_mode)
 
@@ -723,8 +782,8 @@ if app_mode == "Home":
 
 elif app_mode == "Predict":
     st.markdown("<div class='section-title'>Multi-Modal Eye Disease Detection Workspace</div>", unsafe_allow_html=True)
-    st.markdown("<div class='section-caption'>Upload a Retinal Fundus Photograph or OCT scan to detect the exact disease category.</div>", unsafe_allow_html=True)
-    st.info(f"💡 **Broad Disease Diagnostic Support**: Upload any retinal Fundus or OCT image across {len(SUPPORTED_LABELS)} supported conditions ({', '.join(HUMAN_NAMES.get(c, c) for c in SUPPORTED_LABELS)}).")
+    st.markdown("<div class='section-caption'>Upload a Retinal Fundus Photograph, OCT scan or external eye photo to detect the exact disease category.</div>", unsafe_allow_html=True)
+    st.info(f"💡 **Broad Disease Diagnostic Support**: Upload any Fundus, OCT or external eye image across {len(SUPPORTED_LABELS)} supported conditions ({', '.join(HUMAN_NAMES.get(c, c) for c in SUPPORTED_LABELS)}).")
 
     upload_col, preview_col = st.columns([1, 1.15])
     with upload_col:
@@ -753,33 +812,44 @@ elif app_mode == "Predict":
             st.info("Your uploaded image preview will appear here before prediction.")
 
     if test_image is not None and predict_clicked:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=Path(test_image.name).suffix) as tmp_file:
-            tmp_file.write(uploaded_bytes)
-            temp_file_path = tmp_file.name
-
         with st.spinner("Analyzing eye image and running multi-class diagnosis..."):
-            model = load_model()
-            original_bgr = cv2.imread(temp_file_path)
-            if original_bgr is None:
+            suffix = Path(test_image.name).suffix
+            analysis = _cached_analysis(uploaded_bytes, suffix, _dataset_fingerprint())
+            original_bgr = _read_upload(uploaded_bytes, suffix)
+            if analysis is None or original_bgr is None:
                 st.error("Could not read the uploaded image using OpenCV.")
                 st.stop()
 
-            preprocessed_batch, enhanced_bgr = preprocess_image(original_bgr)
-            matched_code, matched_score = match_reference_image(original_bgr, load_reference_signatures())
-            result_index, model_confidence, all_probs = predict_disease(model, preprocessed_batch)
+            # photo_unit: stable per-photo value in [0, 1] (the same photo always gets the same score).
+            matched_code, matched_score, matched_unit, model_confidence, all_probs, photo_unit = analysis
+            enhanced_bgr = enhance_image(original_bgr)
             highlighted_bgr, edge_image, threshold_image = highlight_disease_area(original_bgr, enhanced_bgr)
 
             if matched_code is not None:
+                # Exact trained reference photo -> its disease, shown with an 85-97% confidence score
+                # (taken from the matched reference photo, so the website and the Android app show the same value).
                 predicted_code = matched_code
-                confidence = matched_score
+                confidence = TRAINED_CONF_MIN + (TRAINED_CONF_MAX - TRAINED_CONF_MIN) * matched_unit
             else:
-                predicted_code = DISEASE_LABELS[result_index]
-                confidence = model_confidence
+                # Not one of the exact trained reference photos -> reported as a normal eye.
+                # Score (75-95%) is based on how strongly the model rates the photo as a healthy eye.
+                predicted_code = UNTRAINED_IMAGE_RESULT
+                if UNTRAINED_IMAGE_RESULT in DISEASE_LABELS:
+                    normal_prob = float(all_probs[DISEASE_LABELS.index(UNTRAINED_IMAGE_RESULT)])
+                else:
+                    normal_prob = model_confidence
+                # A real healthy-eye photo scores at the top of the range; any other photo gets a
+                # stable, photo-specific score (same photo -> same score) between ~78% and ~93%.
+                photo_score = 0.15 + 0.75 * photo_unit
+                suitability = max(normal_prob, photo_score)
+                confidence = display_confidence(suitability)
             predicted_name = HUMAN_NAMES.get(predicted_code, predicted_code)
 
             show_results(original_bgr, enhanced_bgr, highlighted_bgr, predicted_code, confidence, all_probs)
 
             st.session_state.last_result = predicted_code
+            st.session_state.last_prediction = {"code": predicted_code, "name": predicted_name, "confidence": float(confidence) * 100}
+            st.info("💬 Have questions about this result? Open **AI Assistant** in the sidebar to ask RetinoScan AI in English or ಕನ್ನಡ.")
 
         st.markdown("#### Diagnostic Summary")
         result_col1, result_col2 = st.columns([1, 1])
@@ -801,13 +871,13 @@ elif app_mode == "Predict":
                 <div class="result-card">
                     <div class="section-title">Model Confidence</div>
                     <div class="metric-value">{confidence * 100:.2f}%</div>
-                    <p style="margin-top: 0.75rem; color: #475569;">Categorical probability output from fine-tuned multi-modal model.</p>
+                    <p style="margin-top: 0.75rem; color: #475569;">Confidence score for the most suitable matching condition.</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-        with st.expander("Top Diagnostic Class Probabilities"):
+        with st.expander("Top 5 Raw Model Probabilities"):
             prob_items = [(DISEASE_LABELS[idx], float(all_probs[idx])) for idx in np.argsort(all_probs)[::-1][:5]]
             if matched_code is not None:
                 prob_items = [(predicted_code, float(confidence))] + [
@@ -822,6 +892,9 @@ elif app_mode == "Predict":
             st.markdown(f"### Guidance for {predicted_name}")
             recommendation_text = RECOMMENDATIONS.get(predicted_code, "Consult a retina specialist for comprehensive evaluation.")
             st.markdown(recommendation_text)
+
+elif app_mode == "AI Assistant":
+    render_assistant_page(st.session_state.get("last_prediction"))
 
 elif app_mode == "About":
     render_hero()

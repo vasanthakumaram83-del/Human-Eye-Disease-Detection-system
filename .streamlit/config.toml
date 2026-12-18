@@ -1,0 +1,6 @@
+[server]
+# serve files from ./static at /app/static/... (login background, assistant logo)
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
